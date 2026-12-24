@@ -1,23 +1,33 @@
 # Running baseline metrics
 
 Run the commands below from the repository root. The evaluator compares each
-baseline's first 810 prediction points against DIEM ground truth after the
+baseline predictions against up to 810 DIEM ground-truth frames after the
 first 90 raw frames, then averages each video equally in the final summary.
+Invalid ground-truth frames and their matching prediction points are omitted.
+Replace `path/to/DIEM/data` with your DIEM ground-truth directory.
 
 ## Evaluate the current baseline set
 
 ```powershell
 python eval/run_baseline_metrics.py `
-  --ground-truth-root "C:\Users\jk8659\NYU\research\Scanpath\diffeye\artifacts\datasets\DIEM\data" `
+  --ground-truth-root "path/to/DIEM/data" `
   --output-dir "eval/results/all_baselines_final" `
   --metrics dtw levenshtein temporal_correlation discrete_frechet `
-  --model "deepgaze|simulated_raw|baselines/deepgaze3_scanpaths_repro" `
-  --model "diffeye_video_modes|diffeye|baselines/diffeye_video_modes" `
-  --model "gazeformer_isp|simulated_raw|baselines/gazeformer_isp_scanpaths/full_30s_rollout" `
-  --model "hat|simulated_raw|baselines/hat/hat_scanpaths_autoreg30s" `
-  --model "lstm_isp|simulated_raw|baselines/lstm_isp_scanpaths/full_30s_rollout" `
-  --model "tppgaze_auto|simulated_raw|baselines/tppgaze_scanpaths_auto" `
-  --model "unet_clip_history|unet|baselines/diem_final_model_90_45_batched_reproduced"
+  --model "deepgaze|simulated_raw|baselines/diem/deepgaze3_scanpaths_repro" `
+  --model "diffeye_video_modes|diffeye|baselines/diem/diffeye_video_modes" `
+  --model "gazeformer_isp|simulated_raw|baselines/diem/gazeformer_isp_scanpaths/full_30s_rollout" `
+  --model "hat|simulated_raw|baselines/diem/hat/hat_scanpaths_autoreg30s" `
+  --model "lstm_isp|simulated_raw|baselines/diem/lstm_isp_scanpaths/full_30s_rollout" `
+  --model "tppgaze_auto|simulated_raw|baselines/diem/tppgaze_scanpaths_auto" `
+  --model "unet_clip_history|unet|baselines/diem/diem_final_model_90_45_batched_reproduced"
+```
+
+```powershell
+python eval/run_baseline_metrics.py `
+  --ground-truth-root "path/to/DIEM/data" `
+  --output-dir "eval/results/all_baselines_final_unet" `
+  --metrics dtw levenshtein temporal_correlation `
+  --model "unet_clip_history|unet|baselines/diem/diem_final_model_90_45_batched_reproduced"
 ```
 
 ## Model kinds

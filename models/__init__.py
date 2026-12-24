@@ -1,3 +1,3 @@
-from models.unet_saliency_hires_original import Unet
+from models.unet_saliency_hires import Unet
 
 __all__ = ["Unet"]

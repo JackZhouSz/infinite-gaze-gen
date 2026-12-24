@@ -39,6 +39,10 @@ def parse_args() -> argparse.Namespace:
         help="UNISAL source domain. DHF1K matches the general-video latent workflow.",
     )
     parser.add_argument("--model-domain", type=str, default=None)
+    parser.add_argument(
+        "--input-size", type=int, nargs=2, metavar=("HEIGHT", "WIDTH"),
+        default=None, help="Override UNISAL's frame resize, for example 256 416 for DHF1K.",
+    )
     parser.add_argument("--keep-workdir", action="store_true")
     return parser.parse_args()
 
@@ -74,6 +78,20 @@ def main() -> None:
         raise ValueError("--frame-step must be >= 1")
 
     run_module = _load_vendored_run_module()
+
+    if args.input_size is not None:
+        if any(size <= 0 for size in args.input_size):
+            raise ValueError("--input-size dimensions must be positive")
+        # FolderVideoDataset special-cases 360x640 DHF1K inputs before calling
+        # get_optimal_out_size, so override the instance after its initializer.
+        dataset_cls = run_module.unisal.data.FolderVideoDataset
+        original_init = dataset_cls.__init__
+
+        def fixed_size_init(self, *init_args, **init_kwargs):
+            original_init(self, *init_args, **init_kwargs)
+            self.out_size = tuple(args.input_size)
+
+        dataset_cls.__init__ = fixed_size_init
 
     os.environ["TRAIN_DIR"] = str(VENDORED_RUN_ROOT.parent.resolve())
     output_root = _expected_output_root(video_path, args.output_root)

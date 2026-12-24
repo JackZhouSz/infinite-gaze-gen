@@ -40,7 +40,7 @@ in the first notebook cell and run the notebook from top to bottom.
 ## Pretrained Checkpoint
 
 The repository is configured for the included 90-history / 45-prediction
-checkpoint and its paired inference configuration:
+checkpoint and its paired inference configuration. The checkpoint is not tracked by Git; obtain it separately and place it at the path shown:
 
 ```text
 final_model_90_45/
@@ -136,7 +136,8 @@ OpenCV (`cv2`) is required for overlay rendering.
 ## Training
 
 The bundled 90/45 YAML is inference-only. Training requires a separate
-training configuration. The expected DIEM dataset location for training is:
+training configuration, which is not included. Pass its path with `--config`;
+the default `config/full_diem.yaml` is not present in this checkout. The expected DIEM dataset location for training is:
 
 ```text
 artifacts/datasets/DIEM/
@@ -172,7 +173,6 @@ frame_XXXXXX.pt
 
 ```text
 .
-├── config/
 ├── final_model_90_45/
 │   ├── checkpoint_70.pth
 │   └── inference_config.yaml
@@ -207,3 +207,39 @@ If you find this work useful, please cite:
 ## Acknowledgements
 
 This repository contains the implementation associated with our ECCV 2026 work on autoregressive diffusion for long-horizon video gaze generation.
+
+
+---
+
+## DHF1K sequence generation
+
+The DHF1K generation entry point is `generate_dhf1k.py`. It uses checkpoint 70 and the 16 selected DHF1K videos, generates ten predictions per video with seed 1, and processes complete 90-frame chunks after the first 90 video frames. Each prediction independently samples an eligible participant with replacement and starts with that participant's ground-truth history from frames 0–89. Fixations are averaged per valid video frame, right-aligned and zero-padded if needed; participants with no valid initial fixation are ineligible. Supply the DHF1K root containing `video/` and `gaze/`, plus the verified per-frame 256×416 UNISAL latents:
+
+```bash
+python generate_dhf1k.py \
+  --dataset-root /path/to/DHF1K \
+  --latents /path/to/dhf1k_unisal_256x416 \
+  --output-dir /path/to/new_results
+```
+
+Use a new output directory for each run. Results are saved under `checkpoint_checkpoint_70_autoregressive_full_video/<video>/pred_XXX/`. Use `--videos 061` to test one video; a subset retains the video-index noise seeds but does not replay the global scheduler RNG state from preceding videos. For one source video, regenerate its conditioning with `python generate_unisal_latents.py --video-path /path/to/061.AVI --output-root /path/to/dhf1k_unisal_256x416 --source DHF1K --input-size 256 416`. See the environment setup above.
+
+Evaluate generated scanpaths against DHF1K participant gaze with:
+
+```bash
+python eval/run_baseline_metrics.py \
+  --dataset dhf1k \
+  --ground-truth-root /path/to/DHF1K/gaze \
+  --dhf1k-video-root /path/to/DHF1K/video \
+  --dhf1k-common-window-root /path/to/new_results/checkpoint_checkpoint_70_autoregressive_full_video \
+  --output-dir /path/to/evaluation_results \
+  --metrics dtw levenshtein temporal_correlation discrete_frechet \
+  --model 'ours|unet|/path/to/new_results/checkpoint_checkpoint_70_autoregressive_full_video'
+```
+
+The evaluator compares the first saved prediction with GT frame 90 and uses the same per-video window for every model, ending at the last complete chunk in the supplied `--dhf1k-common-window-root`. It does not discard the beginning of any prediction. DiffEye is evenly downsampled across its entire saved trajectory. This is an evaluation convention; when baseline exports begin at video frame 0, it does not imply physical time alignment. For a quick check add `--dhf1k-video-id 61 --evaluation-seconds 3`; omit those options to evaluate all available predictions. Results include pairwise scores, per-participant scores and equal-weight per-video summaries. See `commands/run_dhf1k_metrics.md` for the all-model command.
+
+
+The default inference configuration explicitly selects `models.unet_saliency_hires.Unet`. The restored `models.unet_saliency_hires_original.Unet` remains available by its full module path.
+
+For the original DIEM table formatting, run `python eval/make_latex_table_diem.py`. The current `eval/make_latex_table.py` retains the DHF1K formatting.

@@ -258,4 +258,13 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if "--dataset" in sys.argv or any(arg.startswith("--dataset=") for arg in sys.argv):
+        try:
+            from .run_dhf1k_baseline_metrics import main as dhf1k_main
+        except ImportError:
+            from run_dhf1k_baseline_metrics import main as dhf1k_main
+        dhf1k_main()
+    else:
+        main()

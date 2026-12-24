@@ -1,12 +1,14 @@
 # Generation command
 
-Run this command from the repository root to reproduce these DIEM scanpaths:
+Run this command from the repository root to reproduce these DIEM scanpaths.
+Replace the dataset and manifest paths with your local files; the participant
+manifest is not present at the example path in this checkout:
 
 ```powershell
 python sample_diem_val.py `
   --dataset-root "path/to/diem" `
-  --participants-manifest "baselines/diem_final_model_90_45_batched_reproduced/participants_by_generation.csv" `
-  --output-dir "baselines/diem_final_model_90_45_batched_reproduced" `
+  --participants-manifest "path/to/participants_by_generation.csv" `
+  --output-dir "artifacts/diem_generated" `
   --config "final_model_90_45/inference_config.yaml" `
   --checkpoint "final_model_90_45/checkpoint_70.pth" `
   --num-predictions 10 `
@@ -19,7 +21,7 @@ python sample_diem_val.py `
   --device cuda
 ```
 
-`--seed-reset-ever` is to simulate the distributed generation that was used in the original paper.
+`--seed-reset-every` is to simulate the distributed generation that was used in the original paper.
 
 
 `--manifest-only` is enabled by default.
@@ -27,7 +29,7 @@ python sample_diem_val.py `
 ## Required `--dataset-root` layout
 
 Set `--dataset-root` to the DIEM artifact root, not directly to one video's
-`video` directory..
+`video` directory.
 
 For this multi-video generation, the expected layout is:
 

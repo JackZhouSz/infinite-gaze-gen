@@ -10,3 +10,7 @@ Pillow
 scipy
 tqdm
 ipykernel
+pandas
+fastdtw
+python-Levenshtein
+natsort
